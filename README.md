@@ -362,4 +362,4 @@ Scores depend on image dimensions, compression, and preprocessing. Treat them as
 
 ## Support
 
-[Sponsor this project on GitHub](https://github.com/sponsors/vjymisal0).
+[Sponsor this project on GitHub](https://github.com/sponsors/vjymisal0) or [buy me a coffee](https://buymeacoffee.com/vjymisal0).
