@@ -359,3 +359,7 @@ Build robust computer vision and document QA pipelines with our companion tools:
 ## Limitations
 
 Scores depend on image dimensions, compression, and preprocessing. Treat them as pipeline signals, not universal image-quality grades.
+
+## Support
+
+[Sponsor this project on GitHub](https://github.com/sponsors/vjymisal0).
