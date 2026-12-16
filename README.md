@@ -1,11 +1,11 @@
 # contrast-score 🌗
 
-[![npm version](https://img.shields.io/npm/v/contrast-score.svg?style=flat-square)](https://www.npmjs.com/package/contrast-score)
+[![npm version](https://img.shields.io/npm/v/contrast-score.svg)](https://www.npmjs.com/package/contrast-score)
 [![CI](https://github.com/vjymisal0/contrast-score/actions/workflows/ci.yml/badge.svg)](https://github.com/vjymisal0/contrast-score/actions/workflows/ci.yml)
-[![license](https://img.shields.io/npm/l/contrast-score.svg?style=flat-square)](https://github.com/vjymisal0/contrast-score/blob/main/LICENSE)
-[![TypeScript](https://img.shields.io/badge/TypeScript-Ready-blue.svg?style=flat-square)](https://www.typescriptlang.org)
-[![Build & Tests](https://img.shields.io/badge/tests-passing-brightgreen.svg?style=flat-square)](https://github.com/vjymisal0/contrast-score)
-[![Downloads](https://img.shields.io/npm/dm/contrast-score.svg?style=flat-square)](https://www.npmjs.com/package/contrast-score)
+[![license](https://img.shields.io/npm/l/contrast-score.svg)](https://github.com/vjymisal0/contrast-score/blob/main/LICENSE)
+[![TypeScript](https://img.shields.io/badge/TypeScript-Ready-blue.svg)](https://www.typescriptlang.org)
+[![Build & Tests](https://img.shields.io/badge/tests-passing-brightgreen.svg)](https://github.com/vjymisal0/contrast-score)
+[![Downloads](https://img.shields.io/npm/dm/contrast-score.svg)](https://www.npmjs.com/package/contrast-score)
 
 > Quantify image and document contrast quality using **Michelson contrast**, **RMS contrast**, and **luminance histogram distribution** via [`sharp`](https://sharp.pixelplumbing.com/). Engineered specifically for **pre-OCR document scanning**, **KYC ID card verification**, and automated photo quality control pipelines.
 
@@ -352,13 +352,13 @@ Build robust computer vision and document QA pipelines with our companion tools:
 
 ---
 
-## 📄 License
-
-[MIT](LICENSE) © [Vijay Misal](https://github.com/vjymisal0)
-
 ## Limitations
 
 Scores depend on image dimensions, compression, and preprocessing. Treat them as pipeline signals, not universal image-quality grades.
+
+## 📄 License
+
+MIT
 
 ## Support
 
