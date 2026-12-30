@@ -1,6 +1,7 @@
 import sharp from 'sharp';
 import type { ContrastOptions, ContrastResult } from './types';
 import {
+  describe,
   getPercentileFromHistogram,
   normalizeOptions,
   roundTo,
@@ -195,7 +196,12 @@ export async function isLowContrast(
   let opts: ContrastOptions | undefined;
   if (typeof thresholdOrOptions === 'number') {
     opts = { threshold: thresholdOrOptions };
-  } else if (thresholdOrOptions && typeof thresholdOrOptions === 'object') {
+  } else if (thresholdOrOptions !== undefined && thresholdOrOptions !== null) {
+    if (typeof thresholdOrOptions !== 'object' || Array.isArray(thresholdOrOptions)) {
+      throw new TypeError(
+        `Invalid threshold: expected a number or an options object, got ${describe(thresholdOrOptions)}.`
+      );
+    }
     opts = thresholdOrOptions;
   }
   const result = await analyzeContrast(input, opts);

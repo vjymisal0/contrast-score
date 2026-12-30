@@ -31,10 +31,19 @@ export function validateInput(input: unknown): void {
   throw new TypeError('Invalid image input: expected a file path string, Buffer, or Uint8Array.');
 }
 
+/** Names the type of a wrong argument for an error message. */
+export function describe(value: unknown): string {
+  return Array.isArray(value) ? 'an array' : `a ${typeof value}`;
+}
+
 /**
  * Validates and normalizes user-provided contrast options with safe defaults.
  */
 export function normalizeOptions(options?: ContrastOptions): NormalizedContrastOptions {
+  if (options !== undefined && options !== null && (typeof options !== 'object' || Array.isArray(options))) {
+    throw new TypeError(`Invalid options: options must be an object, got ${describe(options)}.`);
+  }
+
   const threshold = options?.threshold ?? 0.3;
   let maxDimension: number | null = 256;
 

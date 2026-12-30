@@ -315,6 +315,29 @@ describe('contrast-score test suite', () => {
     await expect(analyzeContrast(highContrastTextBuffer, { percentiles: [-5, 105] })).rejects.toThrow(RangeError);
   });
 
+  it('23. should reject a threshold or options of the wrong type instead of ignoring it', async () => {
+    for (const wrong of ['0.05', '', true, [0.05], () => 1]) {
+      // @ts-expect-error Testing invalid runtime input
+      await expect(isLowContrast(washedOutTextBuffer, wrong)).rejects.toThrow(/expected a number or an options object/);
+      // @ts-expect-error Testing invalid runtime input
+      await expect(isLowContrast(washedOutTextBuffer, wrong)).rejects.toThrow(TypeError);
+    }
+    for (const wrong of [0.05, '0.05', true, [], () => 1]) {
+      // @ts-expect-error Testing invalid runtime input
+      await expect(analyzeContrast(washedOutTextBuffer, wrong)).rejects.toThrow(/options must be an object/);
+      // @ts-expect-error Testing invalid runtime input
+      await expect(getContrastScore(washedOutTextBuffer, wrong)).rejects.toThrow(TypeError);
+    }
+  });
+
+  it('24. should keep using the defaults when options are missing, null or empty', async () => {
+    const expected = await analyzeContrast(washedOutTextBuffer);
+    for (const missing of [undefined, null, {}]) {
+      expect(await analyzeContrast(washedOutTextBuffer, missing as undefined)).toEqual(expected);
+      expect(await isLowContrast(washedOutTextBuffer, missing as undefined)).toBe(true);
+    }
+  });
+
   it('22. should execute sub-millisecond to low-millisecond downsampled performance benchmark', async () => {
     // Warm up
     await analyzeContrast(highContrastTextBuffer);

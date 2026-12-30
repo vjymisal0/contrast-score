@@ -61,8 +61,8 @@ export interface ContrastOptions {
 
   /**
    * Target maximum dimension (width or height) to downsample the image before analysis,
-   * maintaining aspect ratio. Enables blazing sub-millisecond execution speeds while
-   * preserving global tonal distribution.
+   * maintaining aspect ratio.
+   * An integer of 16 or more. Images are never enlarged.
    * Pass `null` or `0` to disable downsampling and process at native resolution.
    * @default 256
    */

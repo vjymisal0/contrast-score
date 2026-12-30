@@ -20,19 +20,18 @@ When scanning identity cards, passports, utility bills, or thermal receipts, low
 Simple standard deviation or raw min/max checks fail in real-world environments:
 - **Dead/hot pixels** artificially inflate raw min/max span.
 - **Sparse text coverage** (5–20% ink on 80–95% paper) suppresses naive global standard deviation.
-- **Dark underexposed scenes** can yield high Michelson contrast despite tiny dynamic range.
 
-`contrast-score` solves this through a multi-metric composite engine:
+`contrast-score` combines several measures instead:
 1. **Michelson Contrast**: Dynamic range ratio between light and dark regions.
 2. **RMS Contrast**: Standard deviation of normalized luminance across all pixels.
-3. **Luminance Histogram Spread**: Robust percentile span ($P_{99} - P_1$) eliminating single-pixel sensor noise.
-4. **Document-Calibrated Scoring**: Normalized $0.0$ to $1.0$ score optimized for document legibility and OCR accuracy.
+3. **Luminance Histogram Spread**: Robust percentile span ($P_{99} - P_1$) that ignores single-pixel sensor noise.
+4. **Document-Calibrated Scoring**: Normalized $0.0$ to $1.0$ score weighted for documents: 40% histogram spread, 35% Michelson contrast, 25% RMS contrast (capped at a standard deviation of 64).
 
 ### Key Highlights:
-- ⚡ **Ultra Fast**: Sub-millisecond to low-millisecond execution powered by native C++ [`sharp`](https://sharp.pixelplumbing.com/) downsampling.
+- ⚡ **Fast**: [`sharp`](https://sharp.pixelplumbing.com/) shrinks the picture to 256 px before it is measured.
 - 🎯 **Multi-Metric Triangulation**: Fuses Michelson contrast, RMS contrast, and 256-bin histogram percentile spread.
 - 📦 **Dual ESM & CommonJS**: Full compatibility across Node.js (`import` and `require`) with strict `.d.ts` types.
-- 🛡️ **Zero Runtime Dependencies**: Only relies on `sharp`.
+- 🛡️ **One Runtime Dependency**: `sharp`, installed with the package.
 - 🎛️ **Fully Configurable**: Customizable thresholds, percentiles, and downsampling resolutions.
 
 ---
@@ -40,23 +39,23 @@ Simple standard deviation or raw min/max checks fail in real-world environments:
 ## 📦 Installation
 
 ```bash
-npm install contrast-score sharp
+npm install contrast-score
 ```
 
 Or using your preferred package manager:
 
 ```bash
 # pnpm
-pnpm add contrast-score sharp
+pnpm add contrast-score
 
 # yarn
-yarn add contrast-score sharp
+yarn add contrast-score
 
 # bun
-bun add contrast-score sharp
+bun add contrast-score
 ```
 
-> **Note**: `sharp` is a peer/direct dependency providing high-speed libvips image decoding.
+> **Note**: Needs Node.js 20.9 or later. `sharp` is a normal dependency and is installed for you.
 
 ---
 
@@ -82,7 +81,7 @@ const result = await analyzeContrast('./passport.jpg');
 console.log(result);
 /*
 {
-  score: 0.9124,
+  score: 0.929,
   michelsonContrast: 0.8868,
   rmsContrast: 0.3294,
   isLowContrast: false,
@@ -181,7 +180,7 @@ const score = await getContrastScore(buffer);
 
 ### `isLowContrast(input, thresholdOrOptions?): Promise<boolean>`
 
-Convenience method returning `true` if `score < threshold` (default threshold: `0.3`).
+Convenience method returning `true` if `score < threshold` (default threshold: `0.3`). The second argument is a number or an options object; anything else, such as `'0.5'`, rejects with a `TypeError`.
 
 ```ts
 // Default threshold (0.3)
@@ -203,14 +202,14 @@ All options are optional with production-calibrated defaults:
 | Option | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
 | `threshold` | `number` | `0.3` | Score cutoff below which `isLowContrast` evaluates to `true`. |
-| `maxDimension` | `number \| null` | `256` | Longest edge dimension for downsampling. Set `null` to disable downsampling. |
+| `maxDimension` | `number \| null` | `256` | Longest edge for downsampling, an integer of 16 or more. Set `null` or `0` to disable downsampling. |
 | `downsampleWidth` | `number` | `256` | Backward-compatible alias for `maxDimension`. |
 | `percentiles` | `[number, number]` | `[1, 99]` | Percentile bounds `[low, high]` for robust luminance calculation. Filters outlier hot/dead pixels. |
 
 ```ts
 const result = await analyzeContrast(imageBuffer, {
-  threshold: 0.35,          // Stricter cutoff for thermal receipt OCR
-  maxDimension: 256,        // Fast downsampling for high-throughput batching
+  threshold: 0.35,          // Stricter than the default 0.3
+  maxDimension: 512,        // Keep more detail than the default 256
   percentiles: [1, 99]      // Ignore 1% sensor noise at extremes
 });
 ```
@@ -247,12 +246,14 @@ Measures the proportion of the 8-bit dynamic range actively populated by the ima
 
 ### 4. Quality Brackets
 
-| Score Range | Quality | Typical Scenario | OCR Impact |
-| :--- | :--- | :--- | :--- |
-| **0.70 – 1.00** | `'excellent'` | Crisp dark text on clean white paper / ID card | Near 100% OCR accuracy |
-| **0.50 – 0.69** | `'good'` | Printed text with minor aging or colored background | Reliable OCR |
-| **0.30 – 0.49** | `'fair'` | Faded thermal receipts, newspaper print | Potential character drops |
-| **0.00 – 0.29** | `'poor'` | Washed out, extreme glare, or underexposed flat image | OCR will fail or hallucinate |
+These are fixed score ranges. They do not predict the accuracy of any OCR engine.
+
+| Score Range | Quality | Typical Scenario |
+| :--- | :--- | :--- |
+| **0.70 – 1.00** | `'excellent'` | Crisp dark text on clean white paper / ID card |
+| **0.50 – 0.69** | `'good'` | Printed text with minor aging or colored background |
+| **0.30 – 0.49** | `'fair'` | Faded thermal receipts, newspaper print |
+| **0.00 – 0.29** | `'poor'` | Washed out or flat image |
 
 ---
 
@@ -262,16 +263,16 @@ Combine with companion libraries [`blur-score`](https://www.npmjs.com/package/bl
 
 ```ts
 import { analyzeContrast } from 'contrast-score';
-import { analyzeBlur } from 'blur-score';
-import { analyzeExposure } from 'exposure-score';
+import { isBlurry } from 'blur-score';
+import { getExposureInfo } from 'exposure-score';
 import { analyzeGlare } from 'glare-score';
 
 async function validateDocument(imageBuffer: Buffer) {
   // Execute all checks concurrently in parallel
-  const [contrast, blur, exposure, glare] = await Promise.all([
+  const [contrast, blurry, exposure, glare] = await Promise.all([
     analyzeContrast(imageBuffer),
-    analyzeBlur(imageBuffer),
-    analyzeExposure(imageBuffer),
+    isBlurry(imageBuffer),
+    getExposureInfo(imageBuffer),
     analyzeGlare(imageBuffer),
   ]);
 
@@ -289,35 +290,35 @@ async function validateDocument(imageBuffer: Buffer) {
     };
   }
 
-  if (blur.isBlurry) {
+  if (blurry) {
     return {
       accepted: false,
       reason: `Document image is blurry. Hold camera steady and refocus.`,
     };
   }
 
-  if (exposure.isUnderExposed || exposure.isOverExposed) {
+  if (exposure.verdict !== 'ok') {
     return {
       accepted: false,
       reason: `Improper exposure. Please capture document under balanced lighting.`,
     };
   }
 
-  return { accepted: true, contrast, blur, exposure, glare };
+  return { accepted: true, contrast, exposure, glare };
 }
 ```
 
 ---
 
-## ⚡ Performance Benchmarks
+## ⚡ Speed
 
-Tested on Apple Silicon / Intel Core i7 with 1,000 document captures:
+Most of the time goes into decoding the file, so it grows with the size of the original picture. On one Windows laptop with Node.js 24, averaged over 10 runs on noisy test pictures:
 
-| Input Image Resolution | Downsampled Execution Time | Memory Overhead |
+| Picture | JPEG | PNG |
 | :--- | :--- | :--- |
-| **1080p (1920 × 1080)** | **~2.8 ms** | ~2.1 MB |
-| **4K (3840 × 2160)** | **~5.4 ms** | ~3.8 MB |
-| **12 MP Smartphone Photo** | **~7.1 ms** | ~4.6 MB |
+| 1920 × 1080 | 12 ms | 34 ms |
+| 3840 × 2160 | 26 ms | 123 ms |
+| 4000 × 3000 (12 MP) | 37 ms | 170 ms |
 
 ---
 
@@ -331,7 +332,7 @@ cd contrast-score
 # Install dependencies
 npm install
 
-# Run Vitest test suite (22 tests)
+# Run Vitest test suite (24 tests)
 npm test
 
 # Build dual ESM and CommonJS bundles
@@ -355,6 +356,10 @@ Build robust computer vision and document QA pipelines with our companion tools:
 ## Limitations
 
 Scores depend on image dimensions, compression, and preprocessing. Treat them as pipeline signals, not universal image-quality grades.
+
+- A nearly black photo can pass. With pixel values from 0 to 2, Michelson contrast is 1 and the score is about 0.36, above the default threshold. Check exposure too, for example with [`exposure-score`](https://www.npmjs.com/package/exposure-score).
+- Ink that covers less than about 1% of the picture is dropped with the lowest percentile, so an almost empty page scores as flat. `percentiles: [0, 100]` keeps it, and keeps noise too.
+- Transparency is ignored. Black ink on a transparent background is usually stored as all black and scores 0: flatten it onto white first.
 
 ## 📄 License
 

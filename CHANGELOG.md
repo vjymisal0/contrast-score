@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.2.0
+
+- Stricter checks: options that are not an object, and a threshold for `isLowContrast` that is neither a number nor an options object, now reject with a `TypeError`. Before, `isLowContrast(image, '0.5')` ignored the threshold and used 0.3, so faded images could pass. Leaving options out, or passing `null`, still uses the defaults.
+- README: the combined pipeline example imported functions that `blur-score` and `exposure-score` do not have. It now uses `isBlurry` and `getExposureInfo`.
+- README: corrected the score in the sample result, the install command, the speed table, the claim of no runtime dependencies and the claim that nearly black photos are handled. They can pass, and this is now listed under Limitations.
+- Set the package homepage to https://contrast-score.vijaymisal.tech.
+
 ## 1.1.5
 
 - Update sharp to 0.35.6.
